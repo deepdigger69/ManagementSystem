@@ -1,25 +1,136 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
 @theme {
-  /* Brand */
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-200: #bfd3fe;
-  --color-brand-500: #3b6cf6;
-  --color-brand-600: #2654eb;
-  --color-brand-700: #1d43d8;
+  /* Brand: indigo → violet */
+  --color-brand-50: #f2f1ff;
+  --color-brand-100: #e6e4ff;
+  --color-brand-200: #cfcbff;
+  --color-brand-300: #aea6ff;
+  --color-brand-400: #8c7dff;
+  --color-brand-500: #6e5af7;
+  --color-brand-600: #5b43eb;
+  --color-brand-700: #4b34cf;
+  --color-brand-800: #3d2ca8;
+  --color-brand-900: #332884;
 
   /* Sidebar */
-  --color-sidebar: #0c1222;
-  --color-sidebar-border: #1c2436;
+  --color-sidebar: #0b0d1f;
+  --color-sidebar-border: #1b1e38;
 
-  --shadow-xs: 0 1px 2px 0 rgb(16 24 40 / 0.05);
-  --shadow-card: 0 1px 3px 0 rgb(16 24 40 / 0.06), 0 1px 2px -1px rgb(16 24 40 / 0.04);
+  /* Page */
+  --color-canvas: #f5f6fb;
+
+  --shadow-xs: 0 1px 2px 0 rgb(20 22 60 / 0.05);
+  --shadow-card: 0 1px 2px 0 rgb(20 22 60 / 0.04), 0 4px 16px -4px rgb(20 22 60 / 0.06);
+  --shadow-lift: 0 2px 4px 0 rgb(20 22 60 / 0.04), 0 16px 40px -12px rgb(20 22 60 / 0.16);
+  --shadow-glow: 0 8px 24px -6px rgb(91 67 235 / 0.45);
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-spin-slow: spin 18s linear infinite;
+  --animate-shine: shine 2.4s ease-in-out infinite;
+  --animate-aurora: aurora 18s ease-in-out infinite;
+  --animate-grid-flow: grid-flow 2.2s linear infinite;
+  --animate-border-spin: border-spin 6s linear infinite;
+  --animate-orbit-path: orbit-path 36s linear infinite;
+  --animate-twinkle: twinkle 3s ease-in-out infinite;
+  --animate-word-in: word-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes shine {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes aurora {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    33% {
+      transform: translate(6%, -4%) scale(1.08);
+    }
+    66% {
+      transform: translate(-5%, 5%) scale(0.95);
+    }
+  }
+  @keyframes grid-flow {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 0 56px;
+    }
+  }
+  @keyframes border-spin {
+    to {
+      --border-angle: 360deg;
+    }
+  }
+  @keyframes orbit-path {
+    from {
+      offset-distance: 0%;
+    }
+    to {
+      offset-distance: 100%;
+    }
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes word-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.4em);
+      filter: blur(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+}
+
+/* Animatable angle for the spinning gradient border. */
+@property --border-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
 
 html {
@@ -27,23 +138,43 @@ html {
 }
 
 body {
-  @apply bg-[#f5f6f8] text-slate-900;
-  font-feature-settings: "cv11", "ss01";
+  @apply bg-canvas text-slate-900;
+  /* Soft aurora behind the app. */
+  background-image:
+    radial-gradient(60rem 30rem at 100% -10%, rgb(110 90 247 / 0.09), transparent 70%),
+    radial-gradient(50rem 28rem at 20% -15%, rgb(56 189 248 / 0.08), transparent 70%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3 {
+  @apply tracking-tight;
 }
 
 ::selection {
-  @apply bg-brand-100;
+  @apply bg-brand-200 text-brand-900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ---------- Form controls ---------- */
 @utility input {
-  @apply h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-xs transition outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
+  @apply h-10 w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 text-sm text-slate-900 shadow-xs transition outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/12 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
 }
 @utility textarea {
-  @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10;
+  @apply w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/12;
 }
 @utility label {
-  @apply mb-1.5 block text-[13px] font-medium text-slate-700;
+  @apply mb-1.5 block text-[13px] font-semibold text-slate-700;
 }
 @utility hint {
   @apply mt-1.5 text-xs text-slate-500;
@@ -51,62 +182,83 @@ body {
 
 /* ---------- Buttons ---------- */
 @utility btn {
-  @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0;
+  @apply inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition duration-200 outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0;
 }
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white shadow-xs hover:bg-brand-700;
+  @apply btn bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-glow ring-1 ring-brand-700/40 ring-inset hover:-translate-y-px hover:from-brand-500 hover:to-brand-700 hover:shadow-[0_12px_28px_-8px_rgb(91_67_235/0.6)];
 }
 @utility btn-secondary {
-  @apply btn border border-slate-200 bg-white text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900;
+  @apply btn border border-slate-200 bg-white text-slate-700 shadow-xs hover:-translate-y-px hover:border-slate-300 hover:text-slate-900 hover:shadow-card;
 }
 @utility btn-ghost {
-  @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+  @apply btn text-slate-600 hover:bg-slate-900/5 hover:text-slate-900;
 }
 @utility btn-danger {
-  @apply btn bg-red-600 text-white shadow-xs hover:bg-red-700;
+  @apply btn bg-gradient-to-b from-red-500 to-red-600 text-white shadow-[0_8px_20px_-8px_rgb(220_38_38/0.55)] hover:-translate-y-px hover:to-red-700;
 }
 @utility btn-danger-outline {
   @apply btn border border-red-200 bg-white text-red-600 shadow-xs hover:bg-red-50;
 }
 @utility btn-sm {
-  @apply h-8 px-2.5 text-[13px];
+  @apply h-8 rounded-lg px-3 text-[13px];
 }
 @utility btn-icon {
-  @apply inline-flex size-8 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 [&_svg]:size-4;
+  @apply inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-900/5 hover:text-slate-900 disabled:opacity-50 [&_svg]:size-[18px];
 }
 
 /* ---------- Surfaces ---------- */
 @utility card {
-  @apply rounded-xl border border-slate-200/80 bg-white shadow-card;
+  @apply rounded-2xl border border-slate-200/70 bg-white shadow-card;
+}
+@utility card-hover {
+  @apply transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift;
+}
+@utility glass {
+  @apply border border-white/60 bg-white/70 shadow-card backdrop-blur-xl;
 }
 @utility card-header {
   @apply flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4;
 }
 @utility card-title {
-  @apply text-[15px] font-semibold text-slate-900;
+  @apply text-[15px] font-bold text-slate-900;
 }
 @utility card-description {
   @apply mt-0.5 text-[13px] text-slate-500;
+}
+@utility text-gradient {
+  @apply bg-gradient-to-r from-brand-600 via-violet-500 to-fuchsia-500 bg-clip-text text-transparent;
 }
 
 /* ---------- Data tables ---------- */
 @utility data-table {
   @apply w-full border-separate border-spacing-0 text-sm;
   & thead th {
-    @apply sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 px-4 py-2.5 text-left text-xs font-medium tracking-wide text-slate-500 uppercase backdrop-blur;
+    @apply sticky top-0 z-10 border-b border-slate-200/80 bg-slate-50/90 px-4 py-3 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase backdrop-blur;
   }
   & tbody td {
-    @apply border-b border-slate-100 px-4 py-3 align-middle text-slate-700;
+    @apply border-b border-slate-100 px-4 py-3.5 align-middle text-slate-700;
   }
   & tbody tr:last-child td {
     @apply border-b-0;
   }
   & tbody tr {
-    @apply transition-colors hover:bg-slate-50/70;
+    @apply transition-colors hover:bg-brand-50/40;
   }
 }
 
 /* ---------- Badges ---------- */
 @utility badge {
-  @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset [&_svg]:size-3;
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset [&_svg]:size-3;
+}
+
+/* Dark fields: keep browser autofill from painting them light. */
+@utility autofill-dark {
+  &:-webkit-autofill,
+  &:-webkit-autofill:hover,
+  &:-webkit-autofill:focus {
+    -webkit-text-fill-color: #fff;
+    caret-color: #fff;
+    box-shadow: inset 0 0 0 1000px #17183d;
+    transition: background-color 9999s ease-out;
+  }
 }

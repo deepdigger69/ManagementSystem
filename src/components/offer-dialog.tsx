@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2, PartyPopper } from "lucide-react";
+import { Loader2, Award } from "lucide-react";
 import { Modal, ModalBody, ModalFooter } from "@/components/modal";
 import { FormMessage } from "@/components/form-message";
 import {
@@ -213,7 +213,7 @@ export function OfferDialog({
           </div>
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
           <button className="btn-primary" disabled={pending}>
-            {pending ? <Loader2 className="animate-spin" /> : !editing && <PartyPopper />}
+            {pending ? <Loader2 className="animate-spin" /> : !editing && <Award />}
             {editing ? "Save changes" : "Save offer"}
           </button>
         </ModalFooter>

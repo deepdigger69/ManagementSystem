@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IconTile } from "@/components/ui/icon-tile";
 import {
   ArrowRight,
   CalendarCheck,
@@ -9,8 +10,7 @@ import {
   Hourglass,
   Inbox,
   Lightbulb,
-  PartyPopper,
-  PhoneCall,
+  Award, PhoneCall,
   Send,
   Sparkles,
   Target,
@@ -37,7 +37,7 @@ const STEPS: Record<Stage, { title: string; who: string; icon: LucideIcon; text:
   HR: { title: "HR", who: "Caller", icon: Users, text: "Culture fit, motivation and expectations.", round: "HR" },
   TC: { title: "Technical", who: "Caller", icon: Code2, text: "Skills interview on the job's stack.", round: "TC" },
   FN: { title: "Final", who: "Caller", icon: Handshake, text: "Hiring manager or team. The last step before an offer.", round: "FN" },
-  OFFER: { title: "Offer", who: "Whole team", icon: PartyPopper, text: "The goal. Every offer is a team win." },
+  OFFER: { title: "Offer", who: "Whole team", icon: Award, text: "The goal. Every offer is a team win." },
 };
 
 export function HowWeWork({ process: p, isBidder, isCaller }: Pick<EmployeeDashboard, "process" | "isBidder" | "isCaller">) {
@@ -65,7 +65,6 @@ export function HowWeWork({ process: p, isBidder, isCaller }: Pick<EmployeeDashb
       <ol className="grid gap-3 px-5 pb-5 sm:grid-cols-2 lg:grid-cols-6 lg:gap-0">
         {STAGES.map((s, i) => {
           const st = STEPS[s];
-          const Icon = st.icon;
           const me = mine(s);
           const conv = p.stageRate[s];
           const myRound = st.round && p.myRounds?.find((r) => r.round === st.round);
@@ -81,13 +80,7 @@ export function HowWeWork({ process: p, isBidder, isCaller }: Pick<EmployeeDashb
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
-                      me ? "bg-brand-600 text-white" : s === "OFFER" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    <Icon className="size-[18px]" />
-                  </span>
+<IconTile icon={st.icon} size="md" tone={me ? "brand" : s === "OFFER" ? "green" : "slate"} />
                   <div className="min-w-0">
                     <div className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">Step {i + 1}</div>
                     <div className="truncate font-semibold text-slate-900">{st.title}</div>

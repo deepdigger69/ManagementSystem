@@ -1,8 +1,8 @@
-import { Megaphone, TriangleAlert } from "lucide-react";
+import { Megaphone, TriangleAlert, Users } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { TEAM_TIME_ZONE, teamDate, teamToday } from "@/lib/team-time";
-import type { Role } from "@/lib/roles";
+import { isAdminRole, type Role } from "@/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Avatar } from "@/components/ui/avatar";
@@ -38,17 +38,24 @@ function Linkified({ text }: { text: string }) {
 export default async function AnnouncementsPage() {
   const user = await requirePermission("announcements.view", "announcements.post");
   const canPost = user.permissions.has("announcements.post");
+  const seesAll = isAdminRole(user.role);
 
-  const [posts, unread] = await Promise.all([
+  const [posts, unread, types] = await Promise.all([
     prisma.announcement.findMany({
+      // Employees see posts for everyone and posts for one of their types; admins see all.
+      where: seesAll ? {} : { OR: [{ audience: { none: {} } }, { audience: { some: { users: { some: { id: user.id } } } } }] },
       orderBy: { createdAt: "desc" },
       take: 200,
-      include: { author: { select: { nickname: true, role: true, title: true, employeeTypes: { select: { name: true } } } } },
+      include: {
+        audience: { select: { name: true }, orderBy: { name: "asc" } },
+        author: { select: { nickname: true, role: true, title: true, employeeTypes: { select: { name: true } } } },
+      },
     }),
     prisma.notification.findMany({
       where: { userId: user.id, readAt: null, link: { startsWith: "/announcements#a-" } },
       select: { link: true },
     }),
+    canPost ? prisma.employeeType.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
   ]);
   const newIds = unread.map((n) => n.link!.slice("/announcements#a-".length));
 
@@ -58,12 +65,12 @@ export default async function AnnouncementsPage() {
         title="Announcements"
         description={
           canPost
-            ? "Post news and instructions for the team. Everyone who can read announcements is notified."
+            ? "Post news and instructions for the whole team or for one group, such as bidders or callers. Only the people a post is for see it and get notified; admins see every post."
             : "News and instructions from the management team."
         }
       />
 
-      {canPost && <Composer action={postAnnouncement} />}
+      {canPost && <Composer action={postAnnouncement} types={types} />}
 
       <SeenTracker initialNew={newIds} markRead={markAnnouncementsRead}>
         {posts.length === 0 ? (
@@ -101,6 +108,16 @@ export default async function AnnouncementsPage() {
                         <time dateTime={p.createdAt.toISOString()} className="text-xs text-slate-500">
                           {when(p.createdAt)}
                         </time>
+                        {seesAll && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600"
+                            title="Who this post is for"
+                            data-audience
+                          >
+                            <Users className="size-3" />
+                            {p.audience.length ? p.audience.map((t) => t.name).join(", ") : "Everyone"}
+                          </span>
+                        )}
                         <NewTag id={p.id} />
                         {mayDelete && (
                           <span className="ml-auto">

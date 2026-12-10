@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, CalendarCheck, PartyPopper, Percent, Target, Users } from "lucide-react";
+import { Briefcase, CalendarCheck, Award, Percent, Target, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { STATUS_STYLE, type CalStatus } from "@/app/(app)/interviews/status";
 import { TEAM_RANGES, TEAM_RANGE_KEYS, type TeamDashboard, type TeamRange } from "./team";
@@ -123,7 +123,7 @@ export function TeamResults({ data }: { data: TeamDashboard }) {
           <Kpi status="noShow" label="No-show" value={stats.noShow} />
           <Kpi status="awaiting" label="Awaiting result" value={stats.awaiting} hint={stats.awaiting ? "Callers must record these" : undefined} />
           <Kpi icon={Percent} label="Pass rate" value={pct(stats.passRate)} hint="Passed of passed + failed" />
-          <Kpi icon={PartyPopper} label="Offers" value={offers} hint={offers ? "🎉" : undefined} />
+          <Kpi icon={Award} label="Offers" value={offers}  />
         </div>
 
         {stats.held + stats.upcoming > 0 && <ResultMix stats={stats} />}

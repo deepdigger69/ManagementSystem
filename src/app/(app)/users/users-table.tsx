@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, MessageCircle, Phone, Search, Send, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/ui/role-badge";
 import type { Role } from "@/lib/roles";
+import type { Presence } from "@/lib/presence";
+import { PresenceLabel } from "@/components/presence";
 import { EmptyState } from "@/components/ui/empty-state";
 
 type Row = {
@@ -22,8 +24,13 @@ type Row = {
   whatsapp: string | null;
   phone: string | null;
   isActive: boolean;
+  presence: Presence;
+  presenceSince: string | null;
   createdAt: string;
 };
+
+/** Live status, or "disabled" for accounts that can't sign in. */
+const statusOf = (u: Row) => (u.isActive ? u.presence : "disabled");
 
 export function UsersTable({ users, types, currentUserId }: { users: Row[]; types: string[]; currentUserId: string }) {
   const router = useRouter();
@@ -31,10 +38,17 @@ export function UsersTable({ users, types, currentUserId }: { users: Row[]; type
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
 
+  // Keep the status column live.
+  useEffect(() => {
+    const timer = setInterval(() => document.visibilityState === "visible" && router.refresh(), 30_000);
+    return () => clearInterval(timer);
+  }, [router]);
+  const statusCount = (s: string) => users.filter((u) => statusOf(u) === s).length;
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return users.filter((u) => {
-      if (status !== "all" && (status === "active") !== u.isActive) return false;
+      if (status !== "all" && statusOf(u) !== status) return false;
       if (type === "owner" && u.role !== "OWNER") return false;
       if (type === "admin" && u.role !== "ADMIN") return false;
       if (type.startsWith("type:") && (u.role !== "EMPLOYEE" || !u.typeNames.includes(type.slice(5)))) return false;
@@ -68,8 +82,10 @@ export function UsersTable({ users, types, currentUserId }: { users: Row[]; type
         </select>
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="input w-auto" aria-label="Filter by status">
           <option value="all">Any status</option>
-          <option value="active">Active</option>
-          <option value="disabled">Disabled</option>
+          <option value="active">Active ({statusCount("active")})</option>
+          <option value="sleep">Sleep ({statusCount("sleep")})</option>
+          <option value="passive">Passive ({statusCount("passive")})</option>
+          <option value="disabled">Disabled ({statusCount("disabled")})</option>
         </select>
         <span className="ml-auto text-[13px] text-slate-500">
           {filtered.length} of {users.length}
@@ -96,7 +112,7 @@ export function UsersTable({ users, types, currentUserId }: { users: Row[]; type
                 <tr key={u.id} className="cursor-pointer" onClick={() => router.push(`/users/${u.id}`)}>
                   <td>
                     <div className={`flex items-center gap-3 ${u.isActive ? "" : "opacity-60"}`}>
-                      <Avatar name={u.nickname} />
+                      <Avatar name={u.nickname} status={u.isActive ? u.presence : undefined} />
                       <div className="min-w-0">
                         <Link
                           href={`/users/${u.id}`}
@@ -129,7 +145,22 @@ export function UsersTable({ users, types, currentUserId }: { users: Row[]; type
                     </div>
                   </td>
                   <td>
-                    {u.isActive ? <Badge tone="green" dot>Active</Badge> : <Badge tone="gray" dot>Disabled</Badge>}
+                    {u.isActive ? (
+                      <div className="leading-tight whitespace-nowrap">
+                        <PresenceLabel status={u.presence} className="text-sm font-medium text-slate-700" />
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {u.presence === "active"
+                            ? "Working now"
+                            : u.presence === "sleep"
+                              ? `Idle ${u.presenceSince ?? ""}`
+                              : u.presenceSince
+                                ? `Last active ${u.presenceSince === "now" ? "just now" : `${u.presenceSince} ago`}`
+                                : "No activity yet"}
+                        </div>
+                      </div>
+                    ) : (
+                      <Badge tone="gray" dot>Disabled</Badge>
+                    )}
                   </td>
                   <td className="whitespace-nowrap text-[13px] text-slate-500">
                     {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}

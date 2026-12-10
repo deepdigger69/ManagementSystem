@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CircleCheck, Lock } from "lucide-react";
+import { ArrowLeft, CircleCheck, IdCard, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { PERMISSION_GROUPS, PERMISSIONS } from "@/lib/permissions";
 import { assignableRoles, canManageRole, canSetPermissions } from "@/lib/roles";
+import { IconTile } from "@/components/ui/icon-tile";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/ui/role-badge";
@@ -35,28 +36,50 @@ export default async function UserPage({ params, searchParams }: PageProps<"/use
 
   return (
     <>
-      <Link href="/users" className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
+      <Link href="/users" className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/70 px-3 py-1 text-sm font-medium text-slate-600 backdrop-blur transition hover:text-slate-900">
         <ArrowLeft className="size-4" /> All users
       </Link>
 
-      <div className="card mb-6 flex flex-wrap items-center gap-4 p-5">
-        <Avatar name={user.nickname} size="lg" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">{user.nickname}</h1>
-            <RoleBadge role={user.role} types={user.employeeTypes.map((t) => t.name)} title={user.title} />
-            {user.isActive ? <Badge tone="green" dot>Active</Badge> : <Badge dot>Disabled</Badge>}
-            {isSelf && <Badge>You</Badge>}
+      <section className="relative isolate mb-8 overflow-hidden rounded-[28px] bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 px-6 py-7 text-white shadow-[0_24px_60px_-20px_rgb(13_80_90/0.5)] sm:px-9">
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 opacity-25 [mask-image:linear-gradient(to_right,black,transparent_70%)]"
+          style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.55) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
+          aria-hidden
+        />
+        <div className="pointer-events-none absolute -top-24 right-10 -z-10 size-96 rounded-full border-[28px] border-white/[0.07]" aria-hidden />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <span className="rounded-full bg-white/20 p-1.5 ring-1 ring-white/40 backdrop-blur">
+            <Avatar name={user.nickname} size="lg" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-3xl font-extrabold tracking-tight">{user.nickname}</h1>
+              <RoleBadge role={user.role} types={user.employeeTypes.map((t) => t.name)} title={user.title} />
+              {user.isActive ? <Badge tone="green" dot>Active</Badge> : <Badge dot>Disabled</Badge>}
+              {isSelf && <Badge>You</Badge>}
+            </div>
+            <p className="mt-1 text-sm text-white/85">
+              {user.name ? `${user.name} · ` : ""}
+              {user.email}
+            </p>
+            <p className="mt-1 text-[13px] text-white/70">
+              Member since {user.createdAt.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+            </p>
           </div>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {user.name ? `${user.name} · ` : ""}
-            {user.email}
-          </p>
+          <div className="relative hidden h-32 w-56 md:block" aria-hidden>
+            <span className="absolute top-1/2 left-1/2 size-32 -translate-1/2 rounded-full bg-emerald-200/50 blur-3xl" />
+            <span className="absolute right-12 bottom-0 animate-float">
+              <IconTile icon={IdCard} size="2xl" variant="glass" />
+            </span>
+            <span className="absolute top-0 left-2 animate-float-slow [animation-delay:-2s]">
+              <IconTile icon={KeyRound} size="md" variant="glass" className="-rotate-6" />
+            </span>
+            <span className="absolute top-2 right-0 animate-float [animation-delay:-3s]">
+              <IconTile icon={ShieldCheck} size="sm" variant="glass" className="rotate-6" />
+            </span>
+          </div>
         </div>
-        <p className="text-[13px] text-slate-400">
-          Member since {user.createdAt.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-        </p>
-      </div>
+      </section>
 
       {created && (
         <div className="mb-6 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">

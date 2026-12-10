@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarClock, Loader2, MapPin, PartyPopper, Pencil, Search, Trash2, TriangleAlert } from "lucide-react";
+import { CalendarClock, Loader2, MapPin, Award, Pencil, Search, Trash2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { OfferDialog } from "@/components/offer-dialog";
@@ -102,7 +102,7 @@ export function OffersTable({
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={PartyPopper}
+          icon={Award}
           title={filters.status || filters.q ? "No offers match" : "No offers yet"}
           description="When a company makes an offer, open the interview (or set the bid to Offer) and record it. It shows up here."
         />
@@ -285,7 +285,7 @@ export function MissingOffers({ bids }: { bids: { id: string; companyName: strin
             </div>
             {b.canEdit ? (
               <button className="btn-primary btn-sm" onClick={() => setAdding(b)}>
-                <PartyPopper /> Add details
+                <Award /> Add details
               </button>
             ) : (
               <span className="text-xs text-slate-400">The caller or an administrator can add the details</span>

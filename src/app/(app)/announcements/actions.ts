@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { effectivePermissions, requirePermission, requireUser } from "@/lib/auth";
 import { firstIssue, optionalText, type FormState } from "@/lib/form";
+import { isAdminRole, type Role } from "@/lib/roles";
 
 const AnnouncementSchema = z.object({
   title: optionalText.refine((v) => !v || v.length <= 120, "Title must be 120 characters or less"),
@@ -12,8 +13,11 @@ const AnnouncementSchema = z.object({
   important: z.literal("on").optional(),
 });
 
-/** Every active user who can read announcements, except `exceptId`. */
-async function readers(exceptId: string) {
+/**
+ * Active users who can read announcements and are in the audience, except `exceptId`.
+ * Administrators read every post; employees only posts for everyone or for one of their types.
+ */
+async function readers(exceptId: string, audienceIds: string[]) {
   const [users, rolePermissions] = await Promise.all([
     prisma.user.findMany({
       where: { isActive: true, id: { not: exceptId } },
@@ -21,7 +25,10 @@ async function readers(exceptId: string) {
     }),
     prisma.rolePermission.findMany({ where: { role: "ADMIN" } }),
   ]);
-  return users.filter((u) => effectivePermissions({ ...u, rolePermissions }).has("announcements.view")).map((u) => u.id);
+  return users
+    .filter((u) => effectivePermissions({ ...u, rolePermissions }).has("announcements.view"))
+    .filter((u) => isAdminRole(u.role as Role) || audienceIds.length === 0 || u.employeeTypes.some((t) => audienceIds.includes(t.id)))
+    .map((u) => u.id);
 }
 
 export async function postAnnouncement(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -34,12 +41,27 @@ export async function postAnnouncement(_prev: FormState, formData: FormData): Pr
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const { title, body, important } = parsed.data;
 
+  // Audience: "everyone", or one or more employee types.
+  const everyone = formData.get("everyone") === "on";
+  const picked = everyone ? [] : formData.getAll("audience").map(String);
+  const audience = picked.length
+    ? await prisma.employeeType.findMany({ where: { id: { in: picked } }, select: { id: true } })
+    : [];
+  if (!everyone && audience.length === 0) return { error: "Choose who the post is for" };
+  const audienceIds = audience.map((t) => t.id);
+
   const post = await prisma.announcement.create({
-    data: { title, body, important: important === "on", authorId: user.id },
+    data: {
+      title,
+      body,
+      important: important === "on",
+      authorId: user.id,
+      audience: { connect: audience },
+    },
   });
 
   // Notify everyone who can read it (the bell + the sidebar badge).
-  const ids = await readers(user.id);
+  const ids = await readers(user.id, audienceIds);
   const preview = body.replace(/\s+/g, " ");
   await prisma.notification.createMany({
     data: ids.map((userId) => ({

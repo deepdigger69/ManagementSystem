@@ -2,20 +2,28 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Send, Trash2, TriangleAlert } from "lucide-react";
+import { Send, Trash2, TriangleAlert, Users } from "lucide-react";
 import { useFormAction } from "@/lib/use-form-action";
 import type { FormState } from "@/lib/form";
 import { FormMessage } from "@/components/form-message";
 
 type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
 
-export function Composer({ action }: { action: FormAction }) {
+const chip =
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1 text-sm text-slate-700 has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:text-brand-800";
+
+export function Composer({ action, types }: { action: FormAction; types: { id: string; name: string }[] }) {
   const [state, onSubmit, pending] = useFormAction(action, { resetOnSuccess: true });
   const [length, setLength] = useState(0);
+  // Empty = everyone. Picking a type turns "Everyone" off; picking "Everyone" clears the types.
+  const [audience, setAudience] = useState<string[]>([]);
   return (
     <form
       onSubmit={onSubmit}
-      onReset={() => setLength(0)}
+      onReset={() => {
+        setLength(0);
+        setAudience([]);
+      }}
       className="card mb-6"
       data-composer
     >
@@ -34,6 +42,40 @@ export function Composer({ action }: { action: FormAction }) {
           />
           <p className="mt-1 text-right text-[11px] text-slate-400 tabular-nums">{length} / 5000</p>
         </div>
+        <fieldset className="flex flex-wrap items-center gap-2" data-audience-picker>
+          <legend className="sr-only">Who is this post for?</legend>
+          <span className="mr-1 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600">
+            <Users className="size-4" />
+            For
+          </span>
+          <label className={chip}>
+            <input
+              type="checkbox"
+              name="everyone"
+              className="sr-only"
+              checked={audience.length === 0}
+              onChange={() => setAudience([])}
+            />
+            Everyone
+          </label>
+          {types.map((t) => (
+            <label key={t.id} className={chip}>
+              <input
+                type="checkbox"
+                name="audience"
+                value={t.id}
+                className="sr-only"
+                checked={audience.includes(t.id)}
+                onChange={(e) => {
+                  const on = e.currentTarget.checked;
+                  setAudience((a) => (on ? [...a, t.id] : a.filter((id) => id !== t.id)));
+                }}
+              />
+              {t.name}
+            </label>
+          ))}
+          <span className="text-xs text-slate-400">Admins see every post.</span>
+        </fieldset>
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 has-checked:border-amber-400 has-checked:bg-amber-50 has-checked:text-amber-900">
             <input type="checkbox" name="important" className="size-4 accent-amber-600" />

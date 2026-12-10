@@ -51,30 +51,34 @@ enum InterviewResult {
 
 /// Admins and employees. Employee-only fields are optional.
 model User {
-  id           String  @id @default(cuid())
-  email        String  @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   nickname     String
   passwordHash String
-  role         Role    @default(EMPLOYEE)
+  role         Role      @default(EMPLOYEE)
   /// Job title shown instead of "Owner" / "Administrator" (e.g. CEO, CTO, Bidder Manager). Set by the owner.
   title        String?
-  isActive     Boolean @default(true)
+  isActive     Boolean   @default(true)
+  /// Presence: last heartbeat from an open tab (null = signed out).
+  lastSeenAt   DateTime?
+  /// Presence: last mouse/keyboard/scroll activity on the site.
+  lastActiveAt DateTime?
 
   // Employee details
-  name           String?
-  telegram       String?
-  whatsapp       String?
-  phone          String?
-  otherContacts  String?
+  name          String?
+  telegram      String?
+  whatsapp      String?
+  phone         String?
+  otherContacts String?
   /// Employees can have several types (e.g. Bidder and Caller); admins have none.
   employeeTypes EmployeeType[]
 
   permissionOverrides UserPermission[]
   bids                Bid[]
-  interviews          Interview[] @relation("InterviewOwner")
-  createdInterviews   Interview[] @relation("InterviewCreator")
-  skippedInterviews   Interview[] @relation("InterviewSkips")
-  createdOffers       Offer[]     @relation("OfferCreator")
+  interviews          Interview[]         @relation("InterviewOwner")
+  createdInterviews   Interview[]         @relation("InterviewCreator")
+  skippedInterviews   Interview[]         @relation("InterviewSkips")
+  createdOffers       Offer[]             @relation("OfferCreator")
   plans               Plan[]
   notifications       Notification[]
   announcements       Announcement[]
@@ -86,13 +90,15 @@ model User {
 
 /// Custom employee types: Bidder, Caller, ...
 model EmployeeType {
-  id          String           @id @default(cuid())
-  name        String           @unique
-  description String?
-  permissions TypePermission[]
-  users       User[]
-  signups     SignupRequest[]
-  createdAt   DateTime         @default(now())
+  id            String           @id @default(cuid())
+  name          String           @unique
+  description   String?
+  permissions   TypePermission[]
+  users         User[]
+  signups       SignupRequest[]
+  /// Announcements addressed to this type.
+  announcements Announcement[]   @relation("AnnouncementAudience")
+  createdAt     DateTime         @default(now())
 }
 
 /// Default permissions of an employee type.
@@ -189,7 +195,7 @@ model Bid {
 }
 
 model Interview {
-  id              String          @id @default(cuid())
+  id              String            @id @default(cuid())
   type            InterviewType
   /// Fixed meeting time, or (calendar link) the time the caller booked. Null = not booked yet.
   scheduledAt     DateTime?
@@ -197,17 +203,17 @@ model Interview {
   linkType        InterviewLinkType @default(MEETING)
   /// Booking page (Calendly…) for CALENDAR interviews.
   bookingUrl      String?
-  durationMinutes Int             @default(30)
+  durationMinutes Int               @default(30)
   companyName     String
   recruiterName   String?
   recruiterEmail  String?
   receivedMail    String?
   meetingUrl      String?
   notes           String?
-  result          InterviewResult @default(PENDING)
+  result          InterviewResult   @default(PENDING)
 
-  bidId   String?
-  bid     Bid?    @relation(fields: [bidId], references: [id], onDelete: SetNull)
+  bidId       String?
+  bid         Bid?    @relation(fields: [bidId], references: [id], onDelete: SetNull)
   /// Person who attends the interview.
   /// Null = open: any caller can take it.
   ownerId     String?
@@ -231,14 +237,14 @@ model Interview {
 
 /// Monthly plan; weekly and daily targets are derived from it.
 model Plan {
-  id               String @id @default(cuid())
+  id               String  @id @default(cuid())
   userId           String
-  user             User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   year             Int
   month            Int // 1-12
-  targetBids       Int    @default(0)
-  targetInterviews Int    @default(0)
-  workDays         String @default("1,2,3,4,5") // weekdays counted: 0=Sun ... 6=Sat
+  targetBids       Int     @default(0)
+  targetInterviews Int     @default(0)
+  workDays         String  @default("1,2,3,4,5") // weekdays counted: 0=Sun ... 6=Sat
   notes            String?
 
   dayOverrides PlanDayOverride[]
@@ -261,14 +267,14 @@ model PlanDayOverride {
 }
 
 model Notification {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
   body      String?
   link      String?
   readAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
 }
@@ -364,14 +370,16 @@ enum InterviewLinkType {
 
 /// Messages admins post for the whole team (the Announcements page).
 model Announcement {
-  id        String   @id @default(cuid())
+  id        String         @id @default(cuid())
   title     String?
   body      String
-  important Boolean  @default(false)
+  important Boolean        @default(false)
+  /// Employee types the post is for. Empty = everyone. Admins always see every post.
+  audience  EmployeeType[] @relation("AnnouncementAudience")
   authorId  String?
-  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  author    User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   @@index([createdAt])
 }

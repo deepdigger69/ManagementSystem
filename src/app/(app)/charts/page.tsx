@@ -1,4 +1,4 @@
-import { BarChart3, Briefcase, CalendarCheck, CircleCheck, PartyPopper, Reply, Trophy } from "lucide-react";
+import { BarChart3, Briefcase, CalendarCheck, CircleCheck, Award, Reply, Trophy } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { listBidders } from "@/lib/bidders";
@@ -205,7 +205,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/charts
                 />
               </>
             )}
-            <StatCard label={isToday ? "Offers today" : "Offers"} value={offers} icon={PartyPopper} tone="violet" hint={isToday ? (offers ? "🎉 Congratulations" : "None yet") : "Received in this period"} />
+            <StatCard label={isToday ? "Offers today" : "Offers"} value={offers} icon={Award} tone="violet" hint={isToday ? (offers ? "Congratulations" : "None yet") : "Received in this period"} />
           </div>
 
           {showPlan && (

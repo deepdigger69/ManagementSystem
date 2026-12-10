@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requestByNickname, userByNickname } from "@/lib/nickname";
-import { createSession, deleteSession } from "@/lib/session";
+import { createSession, deleteSession, readSession } from "@/lib/session";
 
 export type LoginState = { error?: string; nickname?: string } | undefined;
 
@@ -49,6 +49,9 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 }
 
 export async function logout() {
+  // Signed out = Passive right away (no waiting for the heartbeat to go stale).
+  const session = await readSession();
+  if (session) await prisma.user.updateMany({ where: { id: session.userId }, data: { lastSeenAt: null } });
   await deleteSession();
   redirect("/login");
 }

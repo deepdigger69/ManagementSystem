@@ -3,7 +3,7 @@
 import { useFormAction } from "@/lib/use-form-action";
 import { useMemo, useState, useTransition } from "react";
 import {
-  Cake,
+  CalendarDays,
   Check,
   Copy,
   Download,
@@ -317,7 +317,7 @@ function ProfileTableRow({
           <div>
             <div className="text-slate-700">{formatDateOnly(dob)}</div>
             <div className="flex items-center gap-1 text-[13px] text-slate-500">
-              <Cake className="size-3.5" /> {ageFrom(dob)} years
+              <CalendarDays className="size-3.5" /> {ageFrom(dob)} years
             </div>
           </div>
         ) : (

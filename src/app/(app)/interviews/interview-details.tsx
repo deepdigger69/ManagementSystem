@@ -8,8 +8,7 @@ import {
   CalendarDays,
   CalendarPlus,
   CircleCheck,
-  PartyPopper,
-  Check,
+  Award, Check,
   Copy,
   Mail,
   Pencil,
@@ -393,7 +392,7 @@ export function InterviewDetails({
                   disabled={pending}
                   onClick={() => setOffering(true)}
                 >
-                  <PartyPopper /> Offer received
+                  <Award /> Offer received
                 </button>
               )}
               {!item.canOffer && step === "OFFER" && (
@@ -412,7 +411,7 @@ export function InterviewDetails({
         {item.bidStatus === "OFFER" && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
             <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
-              <PartyPopper className="size-4" /> {item.companyName} made an offer.
+              <Award className="size-4" /> {item.companyName} made an offer.
             </p>
             <div className="flex items-center gap-3">
               <Link href="/offers" className="btn-secondary btn-sm">View offer</Link>

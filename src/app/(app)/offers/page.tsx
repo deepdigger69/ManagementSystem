@@ -1,4 +1,4 @@
-import { CircleCheck, Hourglass, PartyPopper, Wallet } from "lucide-react";
+import { CircleCheck, Hourglass, Award, Wallet } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { toDateInput } from "@/lib/dates";
@@ -93,7 +93,7 @@ export default async function OffersPage({ searchParams }: PageProps<"/offers">)
     <>
       <PageHeader title="Offers" description="Every offer the team received, with pay, dates and the rounds it took." />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Offers" value={all.length} icon={PartyPopper} tone="violet" hint={`${thisYear} this year`} />
+        <StatCard label="Offers" value={all.length} icon={Award} tone="violet" hint={`${thisYear} this year`} />
         <StatCard label="Accepted" value={accepted} icon={CircleCheck} tone="green" hint={all.length ? `${Math.round((accepted / all.length) * 100)}% of offers` : "—"} />
         <StatCard
           label="Waiting for a decision"
