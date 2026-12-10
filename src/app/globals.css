@@ -1,26 +1,112 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  /* Brand */
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe6fe;
+  --color-brand-200: #bfd3fe;
+  --color-brand-500: #3b6cf6;
+  --color-brand-600: #2654eb;
+  --color-brand-700: #1d43d8;
+
+  /* Sidebar */
+  --color-sidebar: #0c1222;
+  --color-sidebar-border: #1c2436;
+
+  --shadow-xs: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+  --shadow-card: 0 1px 3px 0 rgb(16 24 40 / 0.06), 0 1px 2px -1px rgb(16 24 40 / 0.04);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-[#f5f6f8] text-slate-900;
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  @apply bg-brand-100;
+}
+
+/* ---------- Form controls ---------- */
+@utility input {
+  @apply h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-xs transition outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
+}
+@utility textarea {
+  @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10;
+}
+@utility label {
+  @apply mb-1.5 block text-[13px] font-medium text-slate-700;
+}
+@utility hint {
+  @apply mt-1.5 text-xs text-slate-500;
+}
+
+/* ---------- Buttons ---------- */
+@utility btn {
+  @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0;
+}
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white shadow-xs hover:bg-brand-700;
+}
+@utility btn-secondary {
+  @apply btn border border-slate-200 bg-white text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900;
+}
+@utility btn-ghost {
+  @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+}
+@utility btn-danger {
+  @apply btn bg-red-600 text-white shadow-xs hover:bg-red-700;
+}
+@utility btn-danger-outline {
+  @apply btn border border-red-200 bg-white text-red-600 shadow-xs hover:bg-red-50;
+}
+@utility btn-sm {
+  @apply h-8 px-2.5 text-[13px];
+}
+@utility btn-icon {
+  @apply inline-flex size-8 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 [&_svg]:size-4;
+}
+
+/* ---------- Surfaces ---------- */
+@utility card {
+  @apply rounded-xl border border-slate-200/80 bg-white shadow-card;
+}
+@utility card-header {
+  @apply flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4;
+}
+@utility card-title {
+  @apply text-[15px] font-semibold text-slate-900;
+}
+@utility card-description {
+  @apply mt-0.5 text-[13px] text-slate-500;
+}
+
+/* ---------- Data tables ---------- */
+@utility data-table {
+  @apply w-full border-separate border-spacing-0 text-sm;
+  & thead th {
+    @apply sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 px-4 py-2.5 text-left text-xs font-medium tracking-wide text-slate-500 uppercase backdrop-blur;
+  }
+  & tbody td {
+    @apply border-b border-slate-100 px-4 py-3 align-middle text-slate-700;
+  }
+  & tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  & tbody tr {
+    @apply transition-colors hover:bg-slate-50/70;
+  }
+}
+
+/* ---------- Badges ---------- */
+@utility badge {
+  @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset [&_svg]:size-3;
 }

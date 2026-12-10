@@ -1,0 +1,112 @@
+"use client";
+
+import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Send, Trash2, TriangleAlert } from "lucide-react";
+import { useFormAction } from "@/lib/use-form-action";
+import type { FormState } from "@/lib/form";
+import { FormMessage } from "@/components/form-message";
+
+type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
+
+export function Composer({ action }: { action: FormAction }) {
+  const [state, onSubmit, pending] = useFormAction(action, { resetOnSuccess: true });
+  const [length, setLength] = useState(0);
+  return (
+    <form
+      onSubmit={onSubmit}
+      onReset={() => setLength(0)}
+      className="card mb-6"
+      data-composer
+    >
+      <div className="space-y-3 p-5">
+        <input name="title" maxLength={120} placeholder="Title (optional)" className="input" aria-label="Title" />
+        <div>
+          <textarea
+            name="body"
+            required
+            maxLength={5000}
+            rows={4}
+            placeholder="Write a message for the team…"
+            className="textarea"
+            aria-label="Message"
+            onChange={(e) => setLength(e.currentTarget.value.length)}
+          />
+          <p className="mt-1 text-right text-[11px] text-slate-400 tabular-nums">{length} / 5000</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 has-checked:border-amber-400 has-checked:bg-amber-50 has-checked:text-amber-900">
+            <input type="checkbox" name="important" className="size-4 accent-amber-600" />
+            <TriangleAlert className="size-4 text-amber-600" />
+            Mark as important
+          </label>
+          <button className="btn-primary ml-auto" disabled={pending}>
+            <Send className="size-4" />
+            {pending ? "Posting…" : "Post"}
+          </button>
+        </div>
+        <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function DeleteAnnouncement({ id, action }: { id: string; action: (id: string) => Promise<FormState> }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  return (
+    <>
+      <button
+        type="button"
+        className="btn-icon text-slate-400 hover:text-red-600"
+        aria-label="Delete announcement"
+        title="Delete"
+        disabled={pending}
+        onClick={() => {
+          if (!confirm("Delete this announcement for everyone?")) return;
+          start(async () => setError((await action(id))?.error));
+        }}
+      >
+        <Trash2 className="size-4" />
+      </button>
+      {error && <span className="text-xs text-red-600">{error}</span>}
+    </>
+  );
+}
+
+const NewContext = createContext<Set<string>>(new Set());
+
+/**
+ * Remembers which posts were unread when the page opened (so they keep their "New" tag),
+ * then marks them read, which clears the bell and the sidebar badge.
+ */
+export function SeenTracker({
+  initialNew,
+  markRead,
+  children,
+}: {
+  initialNew: string[];
+  markRead: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [ids] = useState(() => new Set(initialNew));
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || ids.size === 0) return;
+    done.current = true;
+    // Refresh so the sidebar badge and the bell drop the count.
+    markRead().then(() => router.refresh());
+  }, [ids, markRead, router]);
+  return <NewContext.Provider value={ids}>{children}</NewContext.Provider>;
+}
+
+export function NewTag({ id }: { id: string }) {
+  const ids = useContext(NewContext);
+  if (!ids.has(id)) return null;
+  return (
+    <span className="rounded-full bg-brand-600 px-1.5 py-px text-[10.5px] font-semibold text-white" data-new>
+      New
+    </span>
+  );
+}

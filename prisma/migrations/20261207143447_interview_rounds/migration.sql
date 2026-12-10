@@ -1,0 +1,1 @@
+-- Enum values only (SQLite stores enums as TEXT): adds HR/TC/FN rounds and OFFER/REJECTED bid outcomes.

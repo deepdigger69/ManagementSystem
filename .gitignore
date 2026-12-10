@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# database & generated client
+*.db
+*.db-journal
+/src/generated/
+!.env.example
+
+# uploaded files
+/storage/

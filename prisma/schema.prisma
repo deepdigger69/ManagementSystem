@@ -1,0 +1,377 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// OWNER: full access + manages admins (exactly one). ADMIN: full access, manages employees.
+/// EMPLOYEE: permissions come from their employee type (Bidder, Caller, ...).
+enum Role {
+  OWNER
+  ADMIN
+  EMPLOYEE
+}
+
+/// N/A = only bid. RA = recruiter AI, RP = recruiter phone, RV = recruiter video.
+/// How far an application got: N/A (bid only), a round, or the final outcome.
+enum BidStatus {
+  NA
+  RA
+  RP
+  RV
+  HR
+  TC
+  FN
+  OFFER
+  REJECTED
+}
+
+/// Interview round. The recruiter round has a format: RA (AI), RP (phone), RV (video).
+/// HR = HR interview, TC = technical interview, FN = final interview.
+enum InterviewType {
+  RA
+  RP
+  RV
+  HR
+  TC
+  FN
+}
+
+enum InterviewResult {
+  PENDING
+  PASSED
+  FAILED
+  NO_SHOW
+  RESCHEDULED
+  CANCELLED
+}
+
+/// Admins and employees. Employee-only fields are optional.
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  nickname     String
+  passwordHash String
+  role         Role    @default(EMPLOYEE)
+  /// Job title shown instead of "Owner" / "Administrator" (e.g. CEO, CTO, Bidder Manager). Set by the owner.
+  title        String?
+  isActive     Boolean @default(true)
+
+  // Employee details
+  name           String?
+  telegram       String?
+  whatsapp       String?
+  phone          String?
+  otherContacts  String?
+  /// Employees can have several types (e.g. Bidder and Caller); admins have none.
+  employeeTypes EmployeeType[]
+
+  permissionOverrides UserPermission[]
+  bids                Bid[]
+  interviews          Interview[] @relation("InterviewOwner")
+  createdInterviews   Interview[] @relation("InterviewCreator")
+  skippedInterviews   Interview[] @relation("InterviewSkips")
+  createdOffers       Offer[]     @relation("OfferCreator")
+  plans               Plan[]
+  notifications       Notification[]
+  announcements       Announcement[]
+  assignedProfiles    ProfileAssignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Custom employee types: Bidder, Caller, ...
+model EmployeeType {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String?
+  permissions TypePermission[]
+  users       User[]
+  signups     SignupRequest[]
+  createdAt   DateTime         @default(now())
+}
+
+/// Default permissions of an employee type.
+model TypePermission {
+  typeId     String
+  type       EmployeeType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  permission String
+
+  @@id([typeId, permission])
+}
+
+/// Permissions of a whole role (used for ADMIN; the owner always has everything). Set by the owner.
+model RolePermission {
+  role       Role
+  permission String
+
+  @@id([role, permission])
+}
+
+/// Per-user override: granted=true adds a permission, granted=false removes it.
+model UserPermission {
+  userId     String
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission String
+  granted    Boolean
+
+  @@id([userId, permission])
+}
+
+/// Bidding profiles.
+model Profile {
+  id          String    @id @default(cuid())
+  email       String
+  name        String
+  stack       String?
+  address     String?
+  zipCode     String?
+  /// Hourly rate in USD; the yearly amount is hourly × 2080 (40 h × 52 weeks).
+  hourlyRate  Float?
+  dateOfBirth DateTime?
+  university  String?
+  phone       String?
+  linkedin    String?
+  github      String?
+  notes       String?
+
+  // Resume PDF stored on disk in storage/resumes/<resumeFile>
+  resumeFile       String?
+  resumeName       String? // original file name
+  resumeSize       Int?
+  resumeUploadedAt DateTime?
+
+  bids        Bid[]
+  assignments ProfileAssignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Which employees may use which profiles.
+model ProfileAssignment {
+  profileId String
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, userId])
+}
+
+model Bid {
+  id          String    @id @default(cuid())
+  date        DateTime
+  companyName String
+  jobUrl      String?
+  /// Normalized job URL (host + path + meaningful query) used to detect duplicate bids.
+  jobUrlKey   String?
+  status      BidStatus @default(NA)
+  notes       String?
+
+  bidderId  String
+  bidder    User     @relation(fields: [bidderId], references: [id], onDelete: Cascade)
+  profileId String?
+  profile   Profile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+
+  interviews Interview[]
+  offer      Offer?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bidderId, date])
+  @@index([date])
+  @@index([jobUrlKey])
+}
+
+model Interview {
+  id              String          @id @default(cuid())
+  type            InterviewType
+  /// Fixed meeting time, or (calendar link) the time the caller booked. Null = not booked yet.
+  scheduledAt     DateTime?
+  /// MEETING: fixed date and time. CALENDAR: a booking link, the caller picks the time.
+  linkType        InterviewLinkType @default(MEETING)
+  /// Booking page (Calendly…) for CALENDAR interviews.
+  bookingUrl      String?
+  durationMinutes Int             @default(30)
+  companyName     String
+  recruiterName   String?
+  recruiterEmail  String?
+  receivedMail    String?
+  meetingUrl      String?
+  notes           String?
+  result          InterviewResult @default(PENDING)
+
+  bidId   String?
+  bid     Bid?    @relation(fields: [bidId], references: [id], onDelete: SetNull)
+  /// Person who attends the interview.
+  /// Null = open: any caller can take it.
+  ownerId     String?
+  owner       User?   @relation("InterviewOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  /// Callers who said "Not for me" to this open interview.
+  skippedBy   User[]  @relation("InterviewSkips")
+  /// Person who recorded it (usually the bidder).
+  createdById String?
+  createdBy   User?   @relation("InterviewCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  // Reminder bookkeeping (1 day and 1 hour before)
+  reminded1dAt DateTime?
+  reminded1hAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([scheduledAt])
+  @@index([ownerId, scheduledAt])
+}
+
+/// Monthly plan; weekly and daily targets are derived from it.
+model Plan {
+  id               String @id @default(cuid())
+  userId           String
+  user             User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year             Int
+  month            Int // 1-12
+  targetBids       Int    @default(0)
+  targetInterviews Int    @default(0)
+  workDays         String @default("1,2,3,4,5") // weekdays counted: 0=Sun ... 6=Sat
+  notes            String?
+
+  dayOverrides PlanDayOverride[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, year, month])
+}
+
+/// Manual adjustment of a single day's target.
+model PlanDayOverride {
+  planId           String
+  plan             Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date             DateTime
+  targetBids       Int?
+  targetInterviews Int?
+
+  @@id([planId, date])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
+}
+
+enum OfferStatus {
+  PENDING // waiting for our decision
+  NEGOTIATING
+  ACCEPTED
+  DECLINED // we said no
+  WITHDRAWN // the company took it back
+}
+
+enum EmploymentType {
+  FULL_TIME
+  CONTRACT
+  CONTRACT_TO_HIRE
+  PART_TIME
+  FREELANCE
+}
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+enum PayPeriod {
+  YEAR
+  MONTH
+  HOUR
+}
+
+/// An offer for one application (bid). The bid's status is OFFER while it exists.
+model Offer {
+  id    String @id @default(cuid())
+  bidId String @unique
+  bid   Bid    @relation(fields: [bidId], references: [id], onDelete: Cascade)
+
+  companyName    String
+  position       String?
+  employmentType EmploymentType
+  workMode       WorkMode?
+  location       String?
+
+  payAmount   Float?
+  payPeriod   PayPeriod?
+  payCurrency String     @default("USD")
+
+  offeredAt DateTime // calendar date (UTC midnight)
+  deadline  DateTime? // respond by
+  startDate DateTime?
+  status    OfferStatus @default(PENDING)
+  notes     String?
+
+  createdById String?
+  createdBy   User?   @relation("OfferCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([offeredAt])
+  @@index([status])
+}
+
+enum SignupStatus {
+  PENDING
+  REJECTED
+}
+
+/// Someone who signed up and is waiting for the owner. Becomes a User when approved.
+model SignupRequest {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  nickname      String
+  name          String?
+  passwordHash  String
+  /// What they asked to be (ADMIN or EMPLOYEE); the owner can change it when approving.
+  role          Role           @default(EMPLOYEE)
+  employeeTypes EmployeeType[]
+  telegram      String?
+  whatsapp      String?
+  phone         String?
+  message       String?
+  status        SignupStatus   @default(PENDING)
+  decidedAt     DateTime?
+  createdAt     DateTime       @default(now())
+}
+
+enum InterviewLinkType {
+  MEETING
+  CALENDAR
+}
+
+/// Messages admins post for the whole team (the Announcements page).
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String?
+  body      String
+  important Boolean  @default(false)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}

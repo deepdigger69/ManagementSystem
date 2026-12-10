@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Management System
 
-## Getting Started
+Team management: bids sheet, interview calendar, plans, charts, with admin/employee roles and permissions.
 
-First, run the development server:
+Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 7 · SQLite (dev).
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install                 # also generates the Prisma client
+cp .env.example .env        # then set SESSION_SECRET (32+ random chars)
+npm run db:migrate          # create / update the database
+npm run db:seed             # first admin + default types (Bidder, Caller)
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The first admin is `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`. Change the password after the first login (My account).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Useful scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | What it does |
+| --- | --- |
+| `npm run db:migrate` | Apply schema changes (`prisma/schema.prisma`) |
+| `npm run db:studio` | Browse the database in the browser |
+| `npm run typecheck` | TypeScript check |
 
-## Learn More
+## Permissions
 
-To learn more about Next.js, take a look at the following resources:
+- Admins have every permission.
+- Employees get the permissions of their **type** (Permissions page), plus per-person Allow/Deny overrides (employee page).
+- Permission keys live in `src/lib/permissions.ts`. Every page and server action checks them on the server with `requirePermission()`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Backups
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Daily automatic backups of the database and resumes. How to check, back up now and restore: see [BACKUP.md](BACKUP.md).
