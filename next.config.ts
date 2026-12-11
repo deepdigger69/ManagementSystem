@@ -1,8 +1,5 @@
 import type { NextConfig } from "next";
 
-const isProd = process.env.NODE_ENV === 'production';
-const repo = 'ManagementSystem';
-
 const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-right" },
   // Cache Components is off: every page here is per-user and changes often,
@@ -21,13 +18,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  output: "export",
-  images: {
-    unoptimized: true,
-  },
-  basePath: isProd ? `/${repo}` : '',
-  assetPrefix: isProd ? `/${repo}/` : '',
-  trailingSlash: true,             // makes /about → /about/index.html, which Pages serves well
 };
 
 export default nextConfig;
