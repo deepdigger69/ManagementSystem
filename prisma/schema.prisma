@@ -138,6 +138,9 @@ model Profile {
   zipCode     String?
   /// Hourly rate in USD; the yearly amount is hourly × 2080 (40 h × 52 weeks).
   hourlyRate  Float?
+  /// Crypto payment method: coin + network (see src/lib/crypto-payment.ts) and the wallet address.
+  cryptoType    String?
+  cryptoAddress String?
   dateOfBirth DateTime?
   university  String?
   phone       String?

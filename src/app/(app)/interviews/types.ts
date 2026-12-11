@@ -35,6 +35,8 @@ export type CalendarItem = {
   canOffer: boolean;
   /** The user can open the bid sheet. */
   canOpenBid: boolean;
+  /** Another caller's interview: only time, round, status and caller are sent. */
+  limited: boolean;
 };
 
 export type CalendarStats = { next24h: number; upcoming: number; awaiting: number; passRate: number | null };

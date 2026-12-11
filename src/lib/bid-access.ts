@@ -40,6 +40,23 @@ export function interviewScope(user: CurrentUser): Prisma.InterviewWhereInput {
 }
 
 /**
+ * Callers (employees who attend interviews and don't assign them) see only the time, round,
+ * status and caller of other callers' interviews: the details stay with that caller.
+ */
+export function limitedInterviewView(user: CurrentUser) {
+  return user.role === "EMPLOYEE" && user.permissions.has("interviews.attend") && !user.permissions.has("interviews.assign");
+}
+
+/** Full details: always, except a caller looking at another caller's interview. Open ones stay visible so they can be taken. */
+export function canSeeInterviewDetails(
+  user: CurrentUser,
+  iv: { ownerId: string | null; bid?: { bidderId: string } | null },
+) {
+  if (!limitedInterviewView(user)) return true;
+  return iv.ownerId === null || iv.ownerId === user.id || iv.bid?.bidderId === user.id;
+}
+
+/**
  * Who may change a bid's status by hand: only the owner and administrators.
  * They read the recruiter's email and schedule the interview; after that the
  * caller's results move it forward. Bidders only bid.
@@ -62,6 +79,8 @@ export function canEditInterview(user: CurrentUser, iv: { ownerId: string | null
   // Employees edit only as callers; administrators don't attend.
   if (!isAdminRole(user.role) && !user.permissions.has("interviews.attend")) return false;
   if (iv.ownerId === null) return false;
+  // Callers keep to their own interviews, whatever else they may do.
+  if (limitedInterviewView(user)) return iv.ownerId === user.id;
   // Editing other callers' interviews needs its own permission (seeing them isn't enough).
   if (user.permissions.has("interviews.editAll")) return true;
   return iv.ownerId === user.id || iv.createdById === user.id;

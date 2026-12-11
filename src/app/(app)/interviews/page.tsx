@@ -1,6 +1,6 @@
 import { requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { canEditInterview, interviewScope } from "@/lib/bid-access";
+import { canEditInterview, canSeeInterviewDetails, interviewScope, limitedInterviewView } from "@/lib/bid-access";
 import { canManageOffer } from "@/lib/offer-access";
 import { listAttendees } from "@/lib/attendees";
 import { ROUNDS, isRound } from "@/lib/interview-types";
@@ -39,6 +39,8 @@ export default async function InterviewsPage({ searchParams }: PageProps<"/inter
   const caller = seeAll ? str("caller") : "";
   const type = isRound(str("type")) ? str("type") : "";
   const scope = interviewScope(user);
+  // Callers see other callers' interviews only as busy slots (time, round, caller).
+  const limited = limitedInterviewView(user);
 
   // Interview opened from a notification or a link.
   const openId = str("open");
@@ -64,6 +66,8 @@ export default async function InterviewsPage({ searchParams }: PageProps<"/inter
   const filters: Prisma.InterviewWhereInput = {
     AND: [scope, caller ? { ownerId: caller } : {}, isRound(type) ? { type: { in: ROUNDS[type].types } } : {}],
   };
+  // A caller's numbers are about their own interviews.
+  const statFilters: Prisma.InterviewWhereInput = limited ? { AND: [filters, { ownerId: user.id }] } : filters;
   const now = new Date();
 
   const [rows, attendees, next24h, upcoming, awaiting, passed, decided, openRows, toBookRows, profiles] = await Promise.all([
@@ -74,12 +78,12 @@ export default async function InterviewsPage({ searchParams }: PageProps<"/inter
     }),
     listAttendees(),
     prisma.interview.count({
-      where: { AND: [filters, { result: "PENDING", scheduledAt: { gte: now, lt: new Date(now.getTime() + DAY) } }] },
+      where: { AND: [statFilters, { result: "PENDING", scheduledAt: { gte: now, lt: new Date(now.getTime() + DAY) } }] },
     }),
-    prisma.interview.count({ where: { AND: [filters, { result: "PENDING", scheduledAt: { gte: now } }] } }),
-    prisma.interview.count({ where: { AND: [filters, { result: "PENDING", scheduledAt: { lt: now } }] } }),
-    prisma.interview.count({ where: { AND: [filters, { result: "PASSED" }] } }),
-    prisma.interview.count({ where: { AND: [filters, { result: { in: ["PASSED", "FAILED"] } }] } }),
+    prisma.interview.count({ where: { AND: [statFilters, { result: "PENDING", scheduledAt: { gte: now } }] } }),
+    prisma.interview.count({ where: { AND: [statFilters, { result: "PENDING", scheduledAt: { lt: now } }] } }),
+    prisma.interview.count({ where: { AND: [statFilters, { result: "PASSED" }] } }),
+    prisma.interview.count({ where: { AND: [statFilters, { result: { in: ["PASSED", "FAILED"] } }] } }),
     // Open: no caller yet. Callers don't see the ones they said "Not for me" to.
     admin || canTake
       ? prisma.interview.findMany({
@@ -90,14 +94,17 @@ export default async function InterviewsPage({ searchParams }: PageProps<"/inter
       : Promise.resolve([]),
     // Calendar link, taken, but no time booked yet.
     prisma.interview.findMany({
-      where: { AND: [scope, caller ? { ownerId: caller } : { ownerId: { not: null } }, { scheduledAt: null }] },
+      where: {
+        AND: [scope, limited ? { ownerId: user.id } : caller ? { ownerId: caller } : { ownerId: { not: null } }, { scheduledAt: null }],
+      },
       include,
       orderBy: { createdAt: "asc" },
     }),
     admin ? prisma.profile.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, email: true, stack: true } }) : Promise.resolve([]),
   ]);
 
-  const toItem = (i: (typeof rows)[number]): CalendarItem => ({
+  const toItem = (i: (typeof rows)[number]): CalendarItem => {
+    const item: CalendarItem = {
     id: i.id,
     type: i.type,
     scheduledAt: i.scheduledAt?.toISOString() ?? null,
@@ -124,7 +131,33 @@ export default async function InterviewsPage({ searchParams }: PageProps<"/inter
     canEdit: canEditInterview(user, i),
     canOffer: !!i.bid && canManageOffer(user, i.bid),
     canOpenBid,
-  });
+    limited: false,
+    };
+    if (canSeeInterviewDetails(user, i)) return item;
+    // Someone else's interview: keep only when, which round, its status and who takes it.
+    return {
+      ...item,
+      companyName: "Private",
+      recruiterName: null,
+      recruiterEmail: null,
+      meetingUrl: null,
+      bookingUrl: null,
+      receivedMail: null,
+      notes: null,
+      createdByName: null,
+      bidId: null,
+      bidDate: null,
+      jobUrl: null,
+      bidStatus: null,
+      profileId: null,
+      profileName: null,
+      profileStack: null,
+      canEdit: false,
+      canOffer: false,
+      canOpenBid: false,
+      limited: true,
+    };
+  };
 
   const attendeeOptions = attendees.map((a) => ({ id: a.id, label: a.nickname, hint: roleLabel(a.role, a.typeNames) }));
 
@@ -132,7 +165,7 @@ export default async function InterviewsPage({ searchParams }: PageProps<"/inter
     <>
       <PageHeader
         title="Interviews"
-        description={seeAll ? "Every interview scheduled from the bid sheet." : "Interviews you take, and open ones you can take."}
+        description={limited && seeAll ? "Your interviews are highlighted. Other callers' interviews show only the time and who takes them." : seeAll ? "Every interview scheduled from the bid sheet." : "Interviews you take, and open ones you can take."}
       />
       <InterviewCalendar
         // Remount when the opened interview changes (e.g. a notification was clicked).

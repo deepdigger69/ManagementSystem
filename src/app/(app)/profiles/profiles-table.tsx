@@ -20,6 +20,7 @@ import {
   Trash2,
   Upload,
   User,
+  Wallet,
 } from "lucide-react";
 import { Modal, ModalBody, ModalFooter } from "@/components/modal";
 import { FormMessage } from "@/components/form-message";
@@ -31,6 +32,7 @@ import { ageFrom, formatDateOnly, parseDateOnly } from "@/lib/dates";
 import type { FormState } from "@/lib/form";
 import { deleteProfile, saveProfile } from "./actions";
 import { HOURS_PER_YEAR, annualFromHourly, usd } from "@/lib/rates";
+import { CRYPTO_TYPES, cryptoLabel, shortAddress } from "@/lib/crypto-payment";
 
 export type ProfileRow = {
   id: string;
@@ -43,6 +45,8 @@ export type ProfileRow = {
   address: string | null;
   zipCode: string | null;
   hourlyRate: number | null;
+  cryptoType: string | null;
+  cryptoAddress: string | null;
   university: string | null;
   notes: string | null;
   dateOfBirth: string; // "YYYY-MM-DD" or ""
@@ -311,6 +315,12 @@ function ProfileTableRow({
         ) : (
           <span className="text-slate-400">—</span>
         )}
+        {p.cryptoType && p.cryptoAddress && (
+          <div className="mt-1 text-[13px]" title={cryptoLabel(p.cryptoType)}>
+            <div className="text-[11px] font-medium text-slate-500">{cryptoLabel(p.cryptoType)}</div>
+            <CopyText icon={Wallet} text={p.cryptoAddress} display={shortAddress(p.cryptoAddress)} />
+          </div>
+        )}
       </td>
       <td className="whitespace-nowrap">
         {dob ? (
@@ -402,6 +412,33 @@ function ProfileForm({
 
         <Section title="Rate">
           <RateFields hourly={profile?.hourlyRate ?? null} />
+        </Section>
+
+        <Section title="Crypto payment">
+          <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
+            <div>
+              <label className="label" htmlFor="cryptoType">Type</label>
+              <select id="cryptoType" name="cryptoType" defaultValue={profile?.cryptoType ?? ""} className="input">
+                <option value="">None</option>
+                {CRYPTO_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Field
+              label="Wallet address"
+              name="cryptoAddress"
+              icon={Wallet}
+              placeholder="Paste the wallet address"
+              spellCheck={false}
+              autoComplete="off"
+              className="[&_input]:font-mono [&_input]:text-[13px]"
+              hint="Checked against the chosen network. Double-check before sending payments."
+              defaultValue={profile?.cryptoAddress}
+            />
+          </div>
         </Section>
 
         {bidders && <BidderPicker bidders={bidders} selected={profile?.bidderIds ?? []} />}
@@ -531,12 +568,12 @@ function BidderPicker({ bidders, selected }: { bidders: Person[]; selected: stri
 }
 
 /** Click to copy (handy when filling application forms). */
-function CopyText({ text, icon: Icon }: { text: string; icon: typeof Mail }) {
+function CopyText({ text, display, icon: Icon }: { text: string; display?: string; icon: typeof Mail }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
-      title="Click to copy"
+      title={display ? `${text} — click to copy` : "Click to copy"}
       className="group/copy flex items-center gap-1.5 text-left text-slate-600 hover:text-slate-900"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
@@ -545,7 +582,7 @@ function CopyText({ text, icon: Icon }: { text: string; icon: typeof Mail }) {
       }}
     >
       <Icon className="size-3.5 shrink-0 text-slate-400" />
-      <span>{text}</span>
+      <span className={display ? "font-mono text-xs" : undefined}>{display ?? text}</span>
       {copied ? (
         <Check className="size-3.5 text-emerald-600" />
       ) : (

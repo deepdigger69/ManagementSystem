@@ -45,6 +45,8 @@ export default async function ProfilesPage() {
           address: p.address,
           zipCode: p.zipCode,
           hourlyRate: p.hourlyRate,
+          cryptoType: p.cryptoType,
+          cryptoAddress: p.cryptoAddress,
           university: p.university,
           notes: p.notes,
           dateOfBirth: toDateInput(p.dateOfBirth),

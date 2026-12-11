@@ -44,7 +44,9 @@ const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   permissions: LockKeyhole,
 };
 
-type Item = { href: string; label: string; icon: NavIcon; section: string; badge?: number };
+/** A count next to a nav item. "warn" = needs someone to act (e.g. an interview with no caller). */
+export type NavBadge = { count: number; title: string; tone?: "warn" };
+type Item = { href: string; label: string; icon: NavIcon; section: string; badges?: NavBadge[] };
 type ShellUser = { nickname: string; email: string; roleLabel: string };
 
 export function AppShell({
@@ -179,9 +181,23 @@ function SidebarNav({ items, pathname }: { items: Item[]; pathname: string }) {
                         <NavGlyph icon={NAV_ICONS[item.icon]} active={active} />
                       </span>
                       {item.label}
-                      {!!item.badge && (
-                        <span data-badge className="ml-auto rounded-full bg-gradient-to-r from-fuchsia-500 to-brand-500 px-1.5 py-px text-[11px] font-bold text-white tabular-nums shadow-md shadow-fuchsia-500/30" title={`${item.badge} new`}>
-                          {item.badge}
+                      {!!item.badges?.length && (
+                        <span className="ml-auto flex items-center gap-1">
+                          {item.badges.map((b) => (
+                            <span
+                              key={b.title}
+                              data-badge
+                              title={b.title}
+                              aria-label={b.title}
+                              className={`rounded-full px-1.5 py-px text-[11px] font-bold text-white tabular-nums shadow-md ${
+                                b.tone === "warn"
+                                  ? "bg-gradient-to-r from-amber-500 to-orange-500 shadow-amber-500/30"
+                                  : "bg-gradient-to-r from-fuchsia-500 to-brand-500 shadow-fuchsia-500/30"
+                              }`}
+                            >
+                              {b.count > 99 ? "99+" : b.count}
+                            </span>
+                          ))}
                         </span>
                       )}
                     </Link>

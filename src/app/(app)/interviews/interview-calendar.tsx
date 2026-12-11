@@ -13,6 +13,7 @@ import {
   ClipboardList,
   List,
   Loader2,
+  Lock,
   Trophy,
   Video,
 } from "lucide-react";
@@ -28,6 +29,33 @@ import { Queues } from "./queues";
 import { RoundDot, RoundTag } from "@/components/round-tag";
 
 const HOUR_PX = 48;
+/** The signed-in caller's own interviews stand out; other callers' (details hidden) recede. */
+const MINE = "ring-2 ring-brand-600 ring-offset-1 font-semibold";
+const OTHER = "opacity-60 saturate-50";
+const tone = (i: CalendarItem, me: string) => (i.ownerId !== null && i.ownerId === me ? MINE : i.limited ? OTHER : "");
+/** Who takes it, as shown on the calendar. */
+const callerLabel = (i: CalendarItem, me: string) => (i.ownerId === null ? "Open" : i.ownerId === me ? "You" : (i.ownerName ?? "?"));
+
+function YouTag() {
+  return <span className="shrink-0 rounded bg-brand-600 px-1 text-[9.5px] leading-4 font-bold tracking-wide text-white uppercase">You</span>;
+}
+
+/** Company, or for another caller's interview a lock and the caller's name. */
+function Title({ item, me }: { item: CalendarItem; me: string }) {
+  if (item.limited)
+    return (
+      <>
+        <Lock className="size-3 shrink-0 opacity-70" aria-label="Details are private" />
+        <span className="truncate">{item.ownerName ?? "Caller"}</span>
+      </>
+    );
+  return (
+    <>
+      <span className="truncate">{item.companyName}</span>
+      {item.ownerId === me && <YouTag />}
+    </>
+  );
+}
 const noop = () => () => {};
 
 function useIsClient() {
@@ -239,6 +267,16 @@ function Calendar({ items, focus, view, date, filters, callers, attendees, curre
             </button>
           );
         })}
+        {canTake && (
+          <span className="ml-auto flex items-center gap-3 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5">
+              <span className={`inline-block h-3.5 w-5 rounded-sm bg-blue-100 ${MINE}`} /> Yours
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Lock className="size-3" /> Other callers (details private)
+            </span>
+          </span>
+        )}
         {hidden.size > 0 && (
           <button type="button" onClick={() => setHidden(new Set())} className="ml-1 text-xs font-medium text-brand-700 hover:underline">
             Show all
@@ -248,10 +286,10 @@ function Calendar({ items, focus, view, date, filters, callers, attendees, curre
 
       <div className={navigating ? "opacity-60 transition-opacity" : "transition-opacity"}>
         {view === "month" && (
-          <MonthView anchor={anchor} items={visible} now={now} onOpen={setSelectedId} onDay={(d) => go({ view: "week", date: ymd(d) })} />
+          <MonthView anchor={anchor} items={visible} now={now} me={currentUserId} onOpen={setSelectedId} onDay={(d) => go({ view: "week", date: ymd(d) })} />
         )}
-        {view === "week" && <WeekView weekStart={weekStart} items={visible} now={now} onOpen={setSelectedId} />}
-        {view === "list" && <ListView anchor={anchor} items={visible} now={now} onOpen={setSelectedId} />}
+        {view === "week" && <WeekView weekStart={weekStart} items={visible} now={now} me={currentUserId} onOpen={setSelectedId} />}
+        {view === "list" && <ListView anchor={anchor} items={visible} now={now} me={currentUserId} onOpen={setSelectedId} />}
       </div>
 
       {selected && (
@@ -291,12 +329,14 @@ function MonthView({
   anchor,
   items,
   now,
+  me,
   onOpen,
   onDay,
 }: {
   anchor: Date;
   items: Positioned[];
   now: Date;
+  me: string;
   onOpen: (id: string) => void;
   onDay: (d: Date) => void;
 }) {
@@ -337,19 +377,22 @@ function MonthView({
               >
                 {d.getDate()}
               </button>
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {list.slice(0, MAX).map((i) => (
                   <button
                     key={i.id}
                     onClick={() => onOpen(i.id)}
-                    title={`${STATUS_STYLE[i.status].label} · ${formatTime(i.start)} · ${i.companyName} · ${INTERVIEW_TYPES[i.type].label} · ${i.ownerName ?? "Open"}`}
+                    title={tooltip(i, me)}
                     data-status={i.status}
-                    className={`flex w-full items-center gap-1.5 overflow-hidden rounded px-1.5 py-0.5 text-left text-[11.5px] leading-5 ${STATUS_STYLE[i.status].chip}`}
+                    className={`flex w-full items-center gap-1.5 overflow-hidden rounded px-1.5 py-0.5 text-left text-[11.5px] leading-5 ${STATUS_STYLE[i.status].chip} ${tone(i, me)}`}
                   >
                     <StatusIcon status={i.status} />
                     <span className="shrink-0 font-medium tabular-nums">{formatTime(i.start)}</span>
                     <RoundTag type={i.type} className="text-[9.5px]! leading-4!" />
-                    <span className="truncate">{i.companyName}</span>
+                    <Title item={i} me={me} />
+                    {!i.limited && i.ownerId !== me && (
+                      <span className="ml-auto max-w-[40%] shrink-0 truncate text-[10.5px] opacity-70">{callerLabel(i, me)}</span>
+                    )}
                   </button>
                 ))}
                 {list.length > MAX && (
@@ -395,7 +438,7 @@ function layoutDay(list: Positioned[]) {
   return out;
 }
 
-function WeekView({ weekStart, items, now, onOpen }: { weekStart: Date; items: Positioned[]; now: Date; onOpen: (id: string) => void }) {
+function WeekView({ weekStart, items, now, me, onOpen }: { weekStart: Date; items: Positioned[]; now: Date; me: string; onOpen: (id: string) => void }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const scroller = useRef<HTMLDivElement>(null);
   const inWeek = items.filter((i) => i.start >= weekStart && i.start < addDays(weekStart, 7));
@@ -457,19 +500,20 @@ function WeekView({ weekStart, items, now, onOpen }: { weekStart: Date; items: P
                       key={i.id}
                       onClick={() => onOpen(i.id)}
                       data-status={i.status}
-                      className={`absolute z-10 overflow-hidden rounded-md border border-white py-1 pr-1.5 pl-2 text-left text-[11.5px] leading-tight shadow-xs ${STATUS_STYLE[i.status].chip}`}
+                      className={`absolute overflow-hidden rounded-md border border-white py-1 pr-1.5 pl-2 text-left text-[11.5px] leading-tight shadow-xs ${STATUS_STYLE[i.status].chip} ${tone(i, me)} ${i.ownerId !== null && i.ownerId === me ? "z-[15]" : "z-10"}`}
                       style={{ top, height, left: `calc(${(col / cols) * 100}% + 2px)`, width: `calc(${100 / cols}% - 4px)` }}
-                      title={`${STATUS_STYLE[i.status].label} · ${i.companyName} · ${INTERVIEW_TYPES[i.type].label} · ${i.ownerName ?? "Open"}`}
+                      title={tooltip(i, me)}
                     >
                       <span className={`absolute inset-y-0 left-0 w-1 ${STATUS_STYLE[i.status].bar}`} />
                       <div className="flex items-center gap-1 truncate font-semibold">
                         <StatusIcon status={i.status} />
                         <RoundTag type={i.type} className="text-[9.5px]! leading-4!" />
-                        <span className="truncate">{i.companyName}</span>
+                        <Title item={i} me={me} />
                       </div>
                       {height > 30 && (
                         <div className="truncate opacity-75">
-                          {formatTime(i.start)} · {i.ownerName ?? "Open"}
+                          {formatTime(i.start)}
+                          {!i.limited && ` · ${callerLabel(i, me)}`}
                         </div>
                       )}
                     </button>
@@ -486,7 +530,7 @@ function WeekView({ weekStart, items, now, onOpen }: { weekStart: Date; items: P
 
 /* ───────────── List ───────────── */
 
-function ListView({ anchor, items, now, onOpen }: { anchor: Date; items: Positioned[]; now: Date; onOpen: (id: string) => void }) {
+function ListView({ anchor, items, now, me, onOpen }: { anchor: Date; items: Positioned[]; now: Date; me: string; onOpen: (id: string) => void }) {
   const inMonth = items.filter((i) => i.start.getMonth() === anchor.getMonth() && i.start.getFullYear() === anchor.getFullYear());
   if (inMonth.length === 0) {
     return (
@@ -516,24 +560,39 @@ function ListView({ anchor, items, now, onOpen }: { anchor: Date; items: Positio
             </div>
             <ul className="min-w-0 flex-1 space-y-1">
               {list.map((i) => {
+                const mine = i.ownerId !== null && i.ownerId === me;
                 return (
                   <li key={i.id}>
                     <button
                       onClick={() => onOpen(i.id)}
-                      className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-left transition hover:bg-slate-50"
+                      title={tooltip(i, me)}
+                      className={`flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-left transition ${
+                        mine ? "bg-brand-50 ring-2 ring-brand-500 hover:bg-brand-100/70" : i.limited ? "opacity-60 hover:bg-slate-50 hover:opacity-100" : "hover:bg-slate-50"
+                      }`}
                     >
                       <span className={`h-8 w-1 shrink-0 rounded-full ${STATUS_STYLE[i.status].bar}`} />
                       <span className="w-32 shrink-0 text-sm text-slate-600 tabular-nums">
                         {formatTime(i.start)} · {i.durationMinutes}m
                       </span>
                       <span className={`min-w-0 flex-1 ${i.result === "CANCELLED" ? "line-through opacity-60" : ""}`}>
-                        <span className="block truncate text-sm font-medium text-slate-900">{i.companyName}</span>
+                        <span className="flex items-center gap-1.5 truncate text-sm font-medium text-slate-900">
+                          {i.limited ? (
+                            <>
+                              <Lock className="size-3.5 shrink-0 text-slate-400" /> {i.ownerName ?? "Caller"}&apos;s interview
+                            </>
+                          ) : (
+                            <>
+                              <span className="truncate">{i.companyName}</span>
+                              {mine && <YouTag />}
+                            </>
+                          )}
+                        </span>
                         <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
                           <RoundTag type={i.type} long />
                           {i.recruiterName ?? ""}
                         </span>
                       </span>
-                      <span className="hidden w-28 truncate text-[13px] text-slate-600 md:block">{i.ownerName ?? "Open"}</span>
+                      <span className={`w-28 truncate text-[13px] ${mine ? "font-semibold text-brand-700" : "text-slate-600"}`}>{callerLabel(i, me)}</span>
                       <span className="flex w-32 justify-end" data-status={i.status}>
                         <StatusPill status={i.status} />
                       </span>
@@ -557,4 +616,11 @@ function ListView({ anchor, items, now, onOpen }: { anchor: Date; items: Positio
 function StatusIcon({ status }: { status: CalStatus }) {
   const Icon = STATUS_STYLE[status].icon;
   return <Icon className="size-3 shrink-0" aria-label={STATUS_STYLE[status].label} />;
+}
+
+function tooltip(i: Positioned, me: string) {
+  const parts = [STATUS_STYLE[i.status].label, formatTime(i.start), INTERVIEW_TYPES[i.type].label];
+  if (!i.limited) parts.splice(2, 0, i.companyName);
+  parts.push(i.limited ? `${i.ownerName ?? "Caller"} (details private)` : `Caller: ${callerLabel(i, me)}`);
+  return parts.join(" · ");
 }

@@ -10,6 +10,7 @@ import {
   CircleCheck,
   Award, Check,
   Copy,
+  Lock,
   Mail,
   Pencil,
   Trash2,
@@ -78,6 +79,35 @@ export function InterviewDetails({
       alive = false;
     };
   }, [item.bidId, item.result, item.type, item.scheduledAt, item.bidStatus]);
+
+  // Another caller's interview: only when, which round and who takes it.
+  if (item.limited) {
+    const at = item.scheduledAt ? new Date(item.scheduledAt) : null;
+    return (
+      <Modal open onClose={onClose} title={`${item.ownerName ?? "Another caller"}'s interview`} description={INTERVIEW_TYPES[item.type].label}>
+        <ModalBody>
+          <div className="flex flex-wrap items-center gap-2">
+            <RoundTag type={item.type} long />
+            <StatusPill status={statusOf(item, now)} />
+          </div>
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <Detail icon={UserCheck} label="Caller">{item.ownerName ?? "—"}</Detail>
+            <Detail icon={CalendarClock} label="When">
+              {at
+                ? `${at.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${formatTime(at)} · ${item.durationMinutes} min`
+                : "Not booked yet"}
+            </Detail>
+          </dl>
+          <p className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-600">
+            <Lock className="size-4 shrink-0 text-slate-400" /> Company, recruiter and meeting details are visible only to the caller.
+          </p>
+        </ModalBody>
+        <ModalFooter>
+          <button className="btn-primary" onClick={onClose}>Done</button>
+        </ModalFooter>
+      </Modal>
+    );
+  }
 
   const step = nextStep(item.type);
   const suggested: InterviewTypeKey = step === "OFFER" ? "FN" : step;

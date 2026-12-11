@@ -9,6 +9,7 @@ import { canSetPermissions } from "@/lib/roles";
 import { parseDateOnly } from "@/lib/dates";
 import { firstIssue, formToObject, optionalText, type FormState } from "@/lib/form";
 import { deleteResume, saveResume } from "@/lib/storage";
+import { CRYPTO_TYPES, isValidCryptoAddress, type CryptoType } from "@/lib/crypto-payment";
 
 /** Optional link: adds https:// when missing, then checks it is a real URL. */
 const optionalUrl = optionalText.transform((v, ctx) => {
@@ -23,7 +24,8 @@ const optionalUrl = optionalText.transform((v, ctx) => {
   }
 });
 
-const ProfileSchema = z.object({
+const ProfileSchema = z
+  .object({
   name: z.string().trim().min(1, "Name is required").max(100),
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
   phone: optionalText,
@@ -60,7 +62,19 @@ const ProfileSchema = z.object({
       }
       return d;
     }),
-});
+    cryptoType: optionalText.refine((v) => !v || CRYPTO_TYPES.some((t) => t.value === v), "Unknown crypto type") as z.ZodType<CryptoType | null>,
+    // Addresses are case-sensitive: trim only, and drop inner whitespace from pasting.
+    cryptoAddress: optionalText.transform((v) => v?.replace(/\s+/g, "") || null),
+  })
+  .superRefine((p, ctx) => {
+    if (p.cryptoAddress && !p.cryptoType) {
+      ctx.addIssue({ code: "custom", path: ["cryptoType"], message: "Choose the crypto type for the wallet address" });
+    } else if (p.cryptoType && !p.cryptoAddress) {
+      ctx.addIssue({ code: "custom", path: ["cryptoAddress"], message: "Enter the wallet address" });
+    } else if (p.cryptoType && p.cryptoAddress && !isValidCryptoAddress(p.cryptoType, p.cryptoAddress)) {
+      ctx.addIssue({ code: "custom", path: ["cryptoAddress"], message: "Wallet address does not match the chosen network" });
+    }
+  });
 
 /** Normalizes "React,  node.js , ,TS" -> "React, node.js, TS" */
 function cleanStack(stack: string | null) {

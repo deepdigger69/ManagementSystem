@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
-import { bidStatusAccess, canDeleteBid, canEditBid, interviewScope } from "@/lib/bid-access";
+import { bidStatusAccess, canDeleteBid, canEditBid, canSeeInterviewDetails, interviewScope } from "@/lib/bid-access";
 import { bidRowInclude, toBidRows } from "@/lib/bid-rows";
 import { notifyCaller } from "@/lib/reminders";
 import { InterviewSchema } from "@/lib/interview-schema";
@@ -240,7 +240,7 @@ export async function getBidInterviews(
   const list = await prisma.interview.findMany({
     where: { AND: [{ bidId }, interviewScope(user)] },
     orderBy: { createdAt: "asc" }, // rounds are added in order; a calendar-link round may have no time yet
-    include: { owner: { select: { nickname: true } } },
+    include: { owner: { select: { nickname: true } }, bid: { select: { bidderId: true } } },
   });
   return {
     ok: true,
@@ -249,8 +249,9 @@ export async function getBidInterviews(
       type: i.type,
       scheduledAt: i.scheduledAt?.toISOString() ?? null,
       durationMinutes: i.durationMinutes,
-      recruiterName: i.recruiterName,
-      meetingUrl: i.meetingUrl,
+      // Rounds taken by another caller: no recruiter or meeting link.
+      recruiterName: canSeeInterviewDetails(user, i) ? i.recruiterName : null,
+      meetingUrl: canSeeInterviewDetails(user, i) ? i.meetingUrl : null,
       ownerName: i.owner?.nickname ?? null,
       result: i.result,
     })),

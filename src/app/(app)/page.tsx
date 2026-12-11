@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Briefcase, CalendarCheck2, CalendarClock, CalendarX2, TrendingUp } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { bidScope as bidScopeFor, interviewScope as interviewScopeFor } from "@/lib/bid-access";
+import type { Prisma } from "@/generated/prisma/client";
+import { bidScope as bidScopeFor, interviewScope as interviewScopeFor, limitedInterviewView } from "@/lib/bid-access";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { Avatar } from "@/components/ui/avatar";
@@ -25,7 +26,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const user = await requirePermission("dashboard.view");
   const seeAllBids = user.permissions.has("bids.viewAll");
   const bidScope = bidScopeFor(user);
-  const interviewScope = interviewScopeFor(user);
+  // Callers' dashboard lists only their own interviews (others' details are private).
+  const interviewScope: Prisma.InterviewWhereInput = limitedInterviewView(user)
+    ? { AND: [interviewScopeFor(user), { ownerId: user.id }] }
+    : interviewScopeFor(user);
 
   const now = new Date();
   // Bid dates are stored as UTC midnight (calendar dates).
