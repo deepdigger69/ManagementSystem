@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, BellRing, CalendarClock, CheckCheck } from "lucide-react";
 import { useToasts } from "@/components/ui/toast";
+import { LIVE_EVENT } from "@/components/live-refresh";
 
 type Item = { id: string; title: string; body: string | null; link: string | null; readAt: string | null; createdAt: string };
 
@@ -61,7 +62,9 @@ export function NotificationBell() {
     const timer = setInterval(load, POLL_MS);
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
+    window.addEventListener(LIVE_EVENT, onFocus);
     return () => {
+      window.removeEventListener(LIVE_EVENT, onFocus);
       clearTimeout(first);
       clearInterval(timer);
       window.removeEventListener("focus", onFocus);

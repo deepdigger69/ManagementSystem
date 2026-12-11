@@ -27,6 +27,7 @@ import { SEGMENT_LABELS } from "@/lib/nav";
 import { Avatar } from "@/components/ui/avatar";
 import { Glow, LogoMark } from "@/components/illustrations";
 import { NotificationBell } from "@/components/notification-bell";
+import { LiveRefresh } from "@/components/live-refresh";
 import { PresenceLabel, PresenceTracker, useOwnPresence } from "@/components/presence";
 
 /** Line icon for each sidebar item. */
@@ -69,6 +70,7 @@ export function AppShell({
 
   return (
     <PresenceTracker>
+    <LiveRefresh />
     <AppBackdrop />
     <div className="min-h-screen lg:pl-64">
       {/* Mobile backdrop */}
