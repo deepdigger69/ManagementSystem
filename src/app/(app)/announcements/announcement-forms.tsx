@@ -132,11 +132,18 @@ export function SeenTracker({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const [ids] = useState(() => new Set(initialNew));
-  const done = useRef(false);
+  const [ids, setIds] = useState(() => new Set(initialNew));
+  // Posts that arrive while the page is open (live refresh) are new too: keep their tag and mark them read.
+  const [lastNew, setLastNew] = useState(initialNew);
+  if (lastNew !== initialNew) {
+    setLastNew(initialNew);
+    if (initialNew.some((id) => !ids.has(id))) setIds(new Set([...ids, ...initialNew]));
+  }
+  const handled = useRef(new Set<string>());
   useEffect(() => {
-    if (done.current || ids.size === 0) return;
-    done.current = true;
+    const fresh = [...ids].filter((id) => !handled.current.has(id));
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => handled.current.add(id));
     // Refresh so the sidebar badge and the bell drop the count.
     markRead().then(() => router.refresh());
   }, [ids, markRead, router]);

@@ -33,14 +33,38 @@ export function LiveRefresh() {
       }, DEBOUNCE_MS);
     };
 
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let lostConnection = false;
+
     const connect = () => {
       if (source) return;
-      source = new EventSource("/api/live");
-      source.addEventListener("change", refresh);
+      const es = new EventSource("/api/live");
+      source = es;
+      es.addEventListener("change", refresh);
+      // Back after a drop: changes may have been missed meanwhile, so catch up once.
+      es.onopen = () => {
+        if (lostConnection) refresh();
+        lostConnection = false;
+      };
+      es.onerror = () => {
+        lostConnection = true;
+        // The browser retries by itself only while readyState is CONNECTING. After an error
+        // response (server restarting, 5xx) it gives up for good, so reconnect manually.
+        if (es.readyState === EventSource.CLOSED && source === es) {
+          source = null;
+          if (retry) clearTimeout(retry);
+          retry = setTimeout(() => {
+            retry = null;
+            if (document.visibilityState === "visible") connect();
+          }, 5000);
+        }
+      };
     };
     const disconnect = () => {
       source?.close();
       source = null;
+      if (retry) clearTimeout(retry);
+      retry = null;
     };
 
     const onVisibility = () => {

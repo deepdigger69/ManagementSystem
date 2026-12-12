@@ -69,6 +69,15 @@ export function BidSheet(props: Props) {
   const [rows, setRows] = useState(props.rows);
   const [total, setTotal] = useState(props.total);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Live refresh (someone else added / edited / deleted a bid) sends new rows: show them.
+  const [serverRows, setServerRows] = useState(props.rows);
+  if (serverRows !== props.rows) {
+    setServerRows(props.rows);
+    setRows(props.rows);
+    setTotal(props.total);
+    const ids = new Set(props.rows.map((r) => r.id));
+    setSelected((s) => new Set([...s].filter((id) => ids.has(id))));
+  }
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [revisions, setRevisions] = useState<Record<string, number>>({});
   const [scheduling, setScheduling] = useState<{ bid: BidRow; type: InterviewTypeKey } | null>(null);
@@ -377,6 +386,13 @@ function CellInput({
   required?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
+  const [editing, setEditing] = useState(false);
+  // The saved value changed (live refresh, someone else's edit): show it, unless this cell is being typed in.
+  const [lastValue, setLastValue] = useState(value);
+  if (lastValue !== value) {
+    setLastValue(value);
+    if (!editing) setDraft(value);
+  }
   const cancelled = useRef(false);
   return (
     <input
@@ -385,6 +401,7 @@ function CellInput({
       data-cell={cell}
       aria-label={label}
       placeholder={placeholder}
+      onFocus={() => setEditing(true)}
       onChange={(e) => setDraft(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -394,6 +411,7 @@ function CellInput({
         }
       }}
       onBlur={() => {
+        setEditing(false);
         if (cancelled.current) {
           cancelled.current = false;
           return;
