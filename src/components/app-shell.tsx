@@ -164,6 +164,9 @@ function SidebarNav({ items, pathname }: { items: Item[]; pathname: string }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      // Load the whole page in the background so the click is instant (fresh for
+                      // 30 s; hovering an older link loads it again). See LiveRefresh.
+                      prefetch
                       className={`group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition ${
                         active
                           ? "bg-gradient-to-r from-brand-600/35 via-brand-600/15 to-transparent font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]"

@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   // Cache Components is off: every page here is per-user and changes often,
   // so pages render per request (classic dynamic rendering).
   experimental: {
+    // Sidebar links prefetch whole pages (instant clicks). Keep those copies short-lived:
+    // 30 s, matching PREFETCH_FRESH_MS in src/components/live-refresh.tsx.
+    staleTimes: { static: 30 },
     authInterrupts: true, // enables forbidden() / unauthorized()
     serverActions: {
       bodySizeLimit: "6mb", // resume PDFs up to 5 MB (limit enforced in src/lib/storage.ts)

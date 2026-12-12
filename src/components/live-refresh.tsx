@@ -1,13 +1,20 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 /** Wait this long after a change before refreshing, so a burst of saves = one refresh. */
 const DEBOUNCE_MS = 300;
 
 /** Fired on window after every live refresh; client widgets (e.g. the bell) reload on it. */
 export const LIVE_EVENT = "live:change";
+
+/**
+ * Sidebar links prefetch whole pages, kept for at most this long (experimental.staleTimes.static
+ * in next.config.ts). A page opened from such a copy may miss a change made after it was fetched,
+ * so after a recent change the page is re-fetched right after opening.
+ */
+const PREFETCH_FRESH_MS = 30_000;
 
 /**
  * Keeps the page up to date without F5: listens to /api/live and re-renders
@@ -18,6 +25,18 @@ export const LIVE_EVENT = "live:change";
  */
 export function LiveRefresh() {
   const router = useRouter();
+  const pathname = usePathname();
+  const lastChangeAt = useRef(0);
+  const firstPath = useRef(true);
+
+  // Opened a page (maybe from a prefetched copy) soon after a change: load it fresh.
+  useEffect(() => {
+    if (firstPath.current) {
+      firstPath.current = false;
+      return;
+    }
+    if (Date.now() - lastChangeAt.current < PREFETCH_FRESH_MS) router.refresh();
+  }, [pathname, router]);
 
   useEffect(() => {
     let source: EventSource | null = null;
@@ -25,6 +44,7 @@ export function LiveRefresh() {
     let wasHidden = false;
 
     const refresh = () => {
+      lastChangeAt.current = Date.now();
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = null;
