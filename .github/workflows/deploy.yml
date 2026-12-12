@@ -1,0 +1,37 @@
+name: Deploy to Windows server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Deploy
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location C:\apps\ManagementSystem
+
+          git fetch origin main
+          if ($LASTEXITCODE) { exit 1 }
+          git reset --hard origin/main
+
+          nssm stop management-system
+          try {
+            npm ci
+            if ($LASTEXITCODE) { throw "npm ci failed" }
+            npm run build
+            if ($LASTEXITCODE) { throw "build failed" }
+          }
+          finally {
+            nssm start management-system
+          }
