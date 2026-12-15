@@ -68,7 +68,7 @@ export function ProfilesTable({
 }: {
   profiles: ProfileRow[];
   canManage: boolean;
-  /** Owner: chooses the bidders of each profile. */
+  /** Owner and admins: choose the bidders of each profile. */
   canAssign: boolean;
   /** Show the Bidders column (people who see every profile). */
   showBidders: boolean;

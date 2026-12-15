@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { listBidders } from "@/lib/bidders";
-import { canSetPermissions } from "@/lib/roles";
+import { isAdminRole } from "@/lib/roles";
 import { parseDateOnly } from "@/lib/dates";
 import { firstIssue, formToObject, optionalText, type FormState } from "@/lib/form";
 import { deleteResume, saveResume } from "@/lib/storage";
@@ -115,8 +115,8 @@ export async function saveProfile(id: string | null, _prev: FormState, formData:
   const data = { ...parsed.data, stack: cleanStack(parsed.data.stack), ...resume };
   const saved = id ? await prisma.profile.update({ where: { id }, data }) : await prisma.profile.create({ data });
 
-  // Bidders who use this profile (only the owner sets who can use what).
-  if (formData.get("assignBidders") === "1" && canSetPermissions(user.role)) {
+  // Bidders who use this profile (the owner and every admin can set them).
+  if (formData.get("assignBidders") === "1" && isAdminRole(user.role)) {
     const bidders = new Set((await listBidders()).map((b) => b.id));
     const chosen = formData.getAll("bidders").map(String).filter((b) => bidders.has(b));
     await prisma.$transaction([

@@ -4,7 +4,7 @@ import { toDateInput } from "@/lib/dates";
 import { profileScope, seesAllProfiles } from "@/lib/profile-access";
 import { PageHeader } from "@/components/page-header";
 import { listBidders } from "@/lib/bidders";
-import { canSetPermissions } from "@/lib/roles";
+import { isAdminRole } from "@/lib/roles";
 import { ProfilesTable } from "./profiles-table";
 
 export default async function ProfilesPage() {
@@ -31,7 +31,7 @@ export default async function ProfilesPage() {
       />
       <ProfilesTable
         canManage={user.permissions.has("profiles.manage")}
-        canAssign={canSetPermissions(user.role)}
+        canAssign={isAdminRole(user.role)}
         showBidders={seesAllProfiles(user)}
         bidders={bidders.map((b) => ({ id: b.id, name: b.nickname }))}
         profiles={profiles.map((p) => ({

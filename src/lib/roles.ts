@@ -19,7 +19,7 @@ export const ROLE_INFO: Record<Role, { label: string; description: string }> = {
   EMPLOYEE: { label: "Employee", description: "Does the work: bids, interviews, or both." },
 };
 
-/** Only the owner sets permissions: employee types, the matrix, personal overrides, profile access. */
+/** Only the owner sets permissions: employee types, the matrix, personal overrides. (Admins may also pick the bidders of each profile.) */
 export function canSetPermissions(role: Role) {
   return role === "OWNER";
 }
